@@ -453,7 +453,7 @@ describe('useAdmin hook', () => {
       expect(result.current.userList.hasFetched).toBe(true)
     })
 
-    it('should handle user fetch error', async () => {
+    it('should handle user fetch error (Error instance)', async () => {
       const { result } = renderHook(() => useAdmin(), { wrapper })
 
       mockClient.admin.fetchUserList.mockRejectedValue(new Error('Network error'))
@@ -463,6 +463,19 @@ describe('useAdmin hook', () => {
       })
 
       expect(result.current.userList.error).toBe('Network error')
+      expect(result.current.userList.hasFetched).toBe(true)
+    })
+
+    it('should handle user fetch error (non-Error rejection)', async () => {
+      const { result } = renderHook(() => useAdmin(), { wrapper })
+
+      mockClient.admin.fetchUserList.mockRejectedValue('Unknown error')
+
+      await act(async () => {
+        await expect(result.current.fetchUsers()).rejects.toBe('Unknown error')
+      })
+
+      expect(result.current.userList.error).toBe('Failed to fetch users')
       expect(result.current.userList.hasFetched).toBe(true)
     })
 
@@ -504,6 +517,32 @@ describe('useAdmin hook', () => {
 
       expect(mockClient.admin.fetchRoomList).toHaveBeenCalled()
       expect(result.current.roomList.items).toHaveLength(1)
+    })
+
+    it('should handle room fetch error (Error instance)', async () => {
+      const { result } = renderHook(() => useAdmin(), { wrapper })
+
+      mockClient.admin.fetchRoomList.mockRejectedValue(new Error('MUC error'))
+
+      await act(async () => {
+        await expect(result.current.fetchRooms()).rejects.toThrow('MUC error')
+      })
+
+      expect(result.current.roomList.error).toBe('MUC error')
+      expect(result.current.roomList.hasFetched).toBe(true)
+    })
+
+    it('should handle room fetch error (non-Error rejection)', async () => {
+      const { result } = renderHook(() => useAdmin(), { wrapper })
+
+      mockClient.admin.fetchRoomList.mockRejectedValue('Unknown error')
+
+      await act(async () => {
+        await expect(result.current.fetchRooms()).rejects.toBe('Unknown error')
+      })
+
+      expect(result.current.roomList.error).toBe('Failed to fetch rooms')
+      expect(result.current.roomList.hasFetched).toBe(true)
     })
 
     it('should set active category', () => {

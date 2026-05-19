@@ -21,6 +21,7 @@ import { NS_MAM } from './namespaces'
 import { logInfo } from './logger'
 import { buildScopedStorageKey } from '../utils/storageScope'
 import { MAM_ROOM_CATCHUP_DELAY_MS } from '../utils/mamCatchUpUtils'
+import { executeWithConcurrency } from '../utils/concurrencyUtils'
 
 /**
  * Sets up background sync side effects that run after a fresh session.
@@ -160,19 +161,26 @@ export function setupBackgroundSyncSideEffects(
         } catch {
           // Silently ignore MAM catch-up errors
         }
-        // Stage 5: Room member discovery (sequential, gentle on server)
+        // Stage 5: Room member discovery (concurrency=2, gentle on server)
         try {
           const joinedRooms = roomStore.getState().joinedRooms()
           const nonQuickChatRooms = joinedRooms.filter(r => !r.isQuickChat)
           if (nonQuickChatRooms.length > 0) {
             logInfo(`Background sync: member discovery for ${nonQuickChatRooms.length} rooms`)
-            for (const room of nonQuickChatRooms) {
-              if (!client.isConnected()) {
-                logInfo('Background sync: aborting member discovery — disconnected')
-                break
-              }
-              await client.muc.queryRoomMembers(room.jid)
-            }
+            let disconnected = false
+            await executeWithConcurrency(
+              nonQuickChatRooms,
+              async (room) => {
+                if (disconnected) return
+                if (!client.isConnected()) {
+                  logInfo('Background sync: aborting member discovery — disconnected')
+                  disconnected = true
+                  return
+                }
+                await client.muc.queryRoomMembers(room.jid)
+              },
+              2
+            )
           }
         } catch {
           // Silently ignore member discovery errors

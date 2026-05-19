@@ -56,10 +56,9 @@ export function RoomsList() {
   // Map from jid to flat index for quick lookup
   const jidToIndex = new Map(flatRooms.map((r, i) => [r.jid, i]))
 
-  const handleRoomClick = (roomJid: string, isJoined: boolean) => {
+  const handleRoomClick = (roomJid: string) => {
     // Allow single-click to select any room (joined or bookmarked)
     // Non-joined rooms will show cached history with a "join to participate" prompt
-    void isJoined // Unused now, but kept for API consistency
     // Push if going from list to first item, replace if switching between rooms
     const hasActive = !!roomStore.getState().activeRoomJid
     // Clear any active 1:1 conversation
@@ -155,7 +154,7 @@ export function RoomsList() {
                   isSelected={flatIndex === selectedIndex}
                   isKeyboardNav={isKeyboardNav}
                   draft={draft}
-                  onClick={() => handleRoomClick(room.jid, true)}
+                  onClick={() => handleRoomClick(room.jid)}
                   onDoubleClick={() => handleRoomDoubleClick(room.jid, true, room.nickname)}
                   onJoin={() => joinRoom(room.jid, room.nickname)}
                   onLeave={() => {
@@ -193,7 +192,7 @@ export function RoomsList() {
                   isSelected={flatIndex === selectedIndex}
                   isKeyboardNav={isKeyboardNav}
                   draft={draft}
-                  onClick={() => handleRoomClick(room.jid, true)}
+                  onClick={() => handleRoomClick(room.jid)}
                   onDoubleClick={() => handleRoomDoubleClick(room.jid, true, room.nickname)}
                   onJoin={() => joinRoom(room.jid, room.nickname)}
                   onLeave={() => {
@@ -234,7 +233,7 @@ export function RoomsList() {
                 isSelected={flatIndex === selectedIndex}
                 isKeyboardNav={isKeyboardNav}
                 draft={draft}
-                onClick={() => handleRoomClick(room.jid, false)}
+                onClick={() => handleRoomClick(room.jid)}
                 onDoubleClick={() => handleRoomDoubleClick(room.jid, false, room.nickname)}
                 onJoin={() => joinRoom(room.jid, room.nickname)}
                 onLeave={() => leaveRoom(room.jid)}

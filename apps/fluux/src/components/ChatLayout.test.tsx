@@ -366,15 +366,16 @@ vi.mock('@/hooks/useSessionPersistence', () => ({
 }))
 
 // Mock child components to simplify testing
-// Sidebar now uses useRouteSync internally, so we mock with NavLinks for navigation
+// Sidebar now uses useRouteSync internally, and should call onViewChange for navigation
+// to handle per-tab memory correctly.
 vi.mock('./Sidebar', () => ({
-  Sidebar: ({ onSelectContact, onStartChat }: {
+  Sidebar: ({ onSelectContact, onStartChat, onViewChange }: {
     onSelectContact: (contact: Contact) => void
     onStartChat: (contact: Contact) => void
+    onViewChange: (view: string) => void
   }) => {
-    // Use NavLink from react-router-dom for navigation
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { NavLink, useLocation } = require('react-router-dom')
+    const { useLocation } = require('react-router-dom')
     const location = useLocation()
     // Derive sidebarView from URL path for display
     const pathToView: Record<string, string> = {
@@ -389,11 +390,11 @@ vi.mock('./Sidebar', () => ({
     return (
       <div data-testid="sidebar">
         <span data-testid="active-view">{activeView}</span>
-        <NavLink to="/messages" data-testid="messages-tab">Messages</NavLink>
-        <NavLink to="/rooms" data-testid="rooms-tab">Rooms</NavLink>
-        <NavLink to="/contacts" data-testid="directory-tab">Connections</NavLink>
-        <NavLink to="/archive" data-testid="archive-tab">Archive</NavLink>
-        <NavLink to="/events" data-testid="events-tab">Events</NavLink>
+        <button onClick={() => onViewChange('messages')} data-testid="messages-tab">Messages</button>
+        <button onClick={() => onViewChange('rooms')} data-testid="rooms-tab">Rooms</button>
+        <button onClick={() => onViewChange('directory')} data-testid="directory-tab">Connections</button>
+        <button onClick={() => onViewChange('archive')} data-testid="archive-tab">Archive</button>
+        <button onClick={() => onViewChange('events')} data-testid="events-tab">Events</button>
         <button data-testid="select-contact" onClick={() => onSelectContact(mockContact)}>Select Contact</button>
         <button data-testid="start-chat" onClick={() => onStartChat(mockContact)}>Start Chat</button>
       </div>
@@ -486,14 +487,11 @@ describe('ChatLayout - Tab Memory', () => {
   })
 
   describe('Messages tab memory', () => {
-    // TODO Phase 2.5: Update this test to work with URL-based navigation
-    // The test needs to use proper router testing patterns where rerender
-    // doesn't reset the MemoryRouter state
-    it.skip('should restore conversation when returning to Messages tab', async () => {
+    it('should restore conversation when returning to Messages tab', async () => {
       // Start with an active conversation
       setMockState({ activeConversationId: 'bob@example.com' })
 
-      const { rerender } = render(<ChatLayoutWithRouter />)
+      render(<ChatLayoutWithRouter />)
 
       // Verify we're showing the chat view
       expect(screen.getByTestId('chat-view')).toBeInTheDocument()
@@ -507,12 +505,8 @@ describe('ChatLayout - Tab Memory', () => {
         expect(mockSetActiveConversation).toHaveBeenCalledWith(null)
       })
 
-      // Simulate the state change
-      setMockState({ activeConversationId: null })
-      rerender(<ChatLayoutWithRouter />)
-
-      // Verify conversation is cleared
-      expect(screen.queryByTestId('chat-view')).not.toBeInTheDocument()
+      // Verify we switched view
+      expect(screen.getByTestId('active-view')).toHaveTextContent('rooms')
 
       // Switch back to Messages tab - should restore the conversation
       fireEvent.click(screen.getByTestId('messages-tab'))
@@ -544,18 +538,10 @@ describe('ChatLayout - Tab Memory', () => {
   })
 
   describe('Rooms tab memory', () => {
-    // TODO Phase 2.5: Update to work with URL-based navigation
-    it.skip('should restore room when returning to Rooms tab', async () => {
-      setMockState({ activeRoomJid: null })
-
-      const { rerender } = render(<ChatLayoutWithRouter />)
-
-      // First, switch to Rooms tab to set sidebarView to 'rooms'
-      fireEvent.click(screen.getByTestId('rooms-tab'))
-
-      // Now set the active room (simulating user joining a room)
+    it('should restore room when returning to Rooms tab', async () => {
+      // Start on rooms tab with a room
       setMockState({ activeRoomJid: 'room@conference.example.com' })
-      rerender(<ChatLayoutWithRouter />)
+      render(<ChatLayoutWithRouter initialRoute="/rooms" />)
 
       // Verify we're showing the room view
       expect(screen.getByTestId('room-view')).toBeInTheDocument()
@@ -566,13 +552,6 @@ describe('ChatLayout - Tab Memory', () => {
       await waitFor(() => {
         expect(mockSetActiveRoom).toHaveBeenCalledWith(null)
       })
-
-      // Simulate the state change
-      setMockState({ activeRoomJid: null })
-      rerender(<ChatLayoutWithRouter />)
-
-      // Verify room is cleared
-      expect(screen.queryByTestId('room-view')).not.toBeInTheDocument()
 
       // Switch back to Rooms tab - should restore the room
       fireEvent.click(screen.getByTestId('rooms-tab'))
@@ -599,8 +578,7 @@ describe('ChatLayout - Tab Memory', () => {
   })
 
   describe('Directory/Connections tab memory', () => {
-    // TODO Phase 2.5: Update to work with URL-based navigation
-    it.skip('should restore contact profile when returning to Directory tab', async () => {
+    it('should restore contact profile when returning to Directory tab', async () => {
       render(<ChatLayoutWithRouter />)
 
       // First, navigate to Directory tab
@@ -618,10 +596,8 @@ describe('ChatLayout - Tab Memory', () => {
       // Switch to Messages tab
       fireEvent.click(screen.getByTestId('messages-tab'))
 
-      // Contact profile should be cleared
-      await waitFor(() => {
-        expect(screen.queryByTestId('contact-profile-view')).not.toBeInTheDocument()
-      })
+      // Contact profile should be cleared (not in directory tab anymore)
+      expect(screen.queryByTestId('contact-profile-view')).not.toBeInTheDocument()
 
       // Switch back to Directory tab - should restore the contact profile
       fireEvent.click(screen.getByTestId('directory-tab'))
@@ -698,12 +674,11 @@ describe('ChatLayout - Tab Memory', () => {
   })
 
   describe('Cross-tab switching', () => {
-    // TODO Phase 2.5: Update to work with URL-based navigation
-    it.skip('should handle Messages -> Rooms -> Directory -> Messages flow', async () => {
+    it('should handle Messages -> Rooms -> Directory -> Messages flow', async () => {
       // Start with conversation in Messages
       setMockState({ activeConversationId: 'bob@example.com', activeRoomJid: null })
 
-      const { rerender } = render(<ChatLayoutWithRouter />)
+      render(<ChatLayoutWithRouter />)
 
       expect(screen.getByTestId('chat-view')).toBeInTheDocument()
 
@@ -713,9 +688,6 @@ describe('ChatLayout - Tab Memory', () => {
       await waitFor(() => {
         expect(mockSetActiveConversation).toHaveBeenCalledWith(null)
       })
-
-      setMockState({ activeConversationId: null })
-      rerender(<ChatLayoutWithRouter />)
 
       // Switch to Directory
       fireEvent.click(screen.getByTestId('directory-tab'))
@@ -765,8 +737,7 @@ describe('ChatLayout - Tab Memory', () => {
   })
 
   describe('Tab state persistence within session', () => {
-    // TODO Phase 2.5: Update to work with URL-based navigation
-    it.skip('should maintain separate state for each tab', async () => {
+    it('should maintain separate state for each tab', async () => {
       render(<ChatLayoutWithRouter />)
 
       // Go to Directory and select contact

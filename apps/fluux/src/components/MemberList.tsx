@@ -1,7 +1,18 @@
-import { useChatActive, useRoster, type PresenceStatus } from '@fluux/sdk'
+import { useChatActive, useRoomOccupants, type PresenceStatus, type PresenceShow } from '@fluux/sdk'
 import { useConnectionStore } from '@fluux/sdk/react'
 import { Avatar } from './Avatar'
 import { UserInfoPopover } from './conversation/UserInfoPopover'
+
+function mapShowToStatus(show?: PresenceShow): PresenceStatus {
+  if (!show) return 'online'
+  switch (show) {
+    case 'chat': return 'online'
+    case 'away': return 'away'
+    case 'xa': return 'away'
+    case 'dnd': return 'dnd'
+    default: return 'online'
+  }
+}
 
 export function MemberList() {
   // useChatActive subscribes only to the active conversation, not the full conversation
@@ -9,17 +20,20 @@ export function MemberList() {
   // in ChatLayout, so over-subscription here re-renders the right sidebar on every
   // chat store update during sync.
   const { activeConversation } = useChatActive()
-  const { sortedContacts } = useRoster()
   const connectionStatus = useConnectionStore((s) => s.status)
   const forceOffline = connectionStatus !== 'online'
+  const occupantsMap = useRoomOccupants(activeConversation?.id || '')
 
   // Only show for group chats
   if (!activeConversation || activeConversation.type !== 'groupchat') return null
 
-  // TODO: For MUC, this should show room participants, not the roster
-  // For now, show roster contacts as a placeholder
-  const online = sortedContacts.filter(c => (forceOffline ? 'offline' : c.presence) !== 'offline')
-  const offline = sortedContacts.filter(c => (forceOffline ? 'offline' : c.presence) === 'offline')
+  const occupants = Array.from(occupantsMap.values())
+  const sortedOccupants = occupants.sort((a, b) => a.nick.localeCompare(b.nick))
+
+  // For MUC occupants, they are online unless forceOffline is true (since they are in the room)
+  // Their specific online state (away, dnd) depends on `show`
+  const online = sortedOccupants.filter(() => !forceOffline)
+  const offline = sortedOccupants.filter(() => forceOffline)
 
   return (
     <aside className="w-60 bg-fluux-sidebar border-l border-fluux-bg overflow-y-auto hidden lg:block">
@@ -28,10 +42,10 @@ export function MemberList() {
           <MemberGroup
             title={`Online — ${online.length}`}
             members={online.map(c => ({
-              jid: c.jid,
-              name: c.name,
-              presence: forceOffline ? 'offline' : c.presence,
-              status: c.statusMessage,
+              jid: c.jid || c.nick,
+              name: c.nick,
+              presence: mapShowToStatus(c.show),
+              status: undefined,
               avatar: c.avatar,
             }))}
           />
@@ -41,10 +55,10 @@ export function MemberList() {
           <MemberGroup
             title={`Offline — ${offline.length}`}
             members={offline.map(c => ({
-              jid: c.jid,
-              name: c.name,
-              presence: forceOffline ? 'offline' : c.presence,
-              status: c.statusMessage,
+              jid: c.jid || c.nick,
+              name: c.nick,
+              presence: 'offline',
+              status: undefined,
               avatar: c.avatar,
             }))}
           />

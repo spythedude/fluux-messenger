@@ -182,10 +182,10 @@ export function AdminView({ activeCategory, onBack }: AdminViewProps) {
     void executeCommandForUser('http://jabber.org/protocol/admin#delete-user', jid)
   }
 
-  // TODO: Fall back to 'api-commands/change_password' if standard command unavailable
-  // Priority: XEP-0133 admin#change-user-password > ejabberd api-commands/change_password
   const handleChangePassword = (jid: string) => {
-    void executeCommandForUser('http://jabber.org/protocol/admin#change-user-password', jid)
+    void executeCommandForUser('http://jabber.org/protocol/admin#change-user-password', jid).catch(() => {
+      void executeCommandForUser('api-commands/change_password', jid)
+    })
   }
 
   const handleEndSessions = (jid: string) => {

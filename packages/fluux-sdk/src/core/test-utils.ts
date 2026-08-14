@@ -835,6 +835,10 @@ export const createMockXMPPClientForHooks = () => ({
     fetchRoomList: vi.fn(),
     fetchRoomOptions: vi.fn(),
   },
+  lastActivity: {
+    queryLastActivity: vi.fn(),
+    getCached: vi.fn(),
+  },
   discovery: {
     requestUploadSlot: vi.fn(),
   },

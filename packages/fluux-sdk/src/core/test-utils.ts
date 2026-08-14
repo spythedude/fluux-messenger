@@ -843,6 +843,12 @@ export const createMockXMPPClientForHooks = () => ({
     vote: vi.fn(),
     closePoll: vi.fn(),
   },
+  blocking: {
+    fetchBlocklist: vi.fn(),
+    blockJid: vi.fn(),
+    unblockJid: vi.fn(),
+    unblockAll: vi.fn(),
+  },
 })
 
 export type MockXMPPClientForHooks = ReturnType<typeof createMockXMPPClientForHooks>

@@ -23,10 +23,21 @@ const RESOURCE_KEY = 'xmpp-resource'
  */
 export function generateResource(prefix: string): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
+  const maxValid = 256 - (256 % chars.length)
   let suffix = ''
-  for (let i = 0; i < 6; i++) {
-    suffix += chars.charAt(Math.floor(Math.random() * chars.length))
+
+  while (suffix.length < 6) {
+    const bytes = new Uint8Array(6 - suffix.length)
+    crypto.getRandomValues(bytes)
+
+    for (const byte of bytes) {
+      if (byte < maxValid) {
+        suffix += chars[byte % chars.length]
+        if (suffix.length === 6) break
+      }
+    }
   }
+
   return `${prefix}-${suffix}`
 }
 

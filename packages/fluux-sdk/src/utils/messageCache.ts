@@ -875,10 +875,12 @@ export async function iterateAllMessages(
   const db = await getDB(getStorageScopeJid())
   const allRaw = await db.getAll(MESSAGES_STORE)
 
+  const promises: Promise<void>[] = []
   for (let i = 0; i < allRaw.length; i += batchSize) {
     const batch = allRaw.slice(i, i + batchSize).map(deserializeMessage)
-    await onBatch(batch)
+    promises.push(onBatch(batch))
   }
+  await Promise.all(promises)
 }
 
 /**
@@ -896,10 +898,12 @@ export async function iterateAllRoomMessages(
   const db = await getDB(getStorageScopeJid())
   const allRaw = await db.getAll(ROOM_MESSAGES_STORE)
 
+  const promises: Promise<void>[] = []
   for (let i = 0; i < allRaw.length; i += batchSize) {
     const batch = allRaw.slice(i, i + batchSize).map(deserializeRoomMessage)
-    await onBatch(batch)
+    promises.push(onBatch(batch))
   }
+  await Promise.all(promises)
 }
 
 /**

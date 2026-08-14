@@ -23,6 +23,7 @@ import { Maximize2 } from 'lucide-react'
 import { ModalShell } from '../components/ModalShell'
 import { useHighlighter } from './codeHighlight'
 import { getConsistentTextColor } from '../components/Avatar'
+import parse from 'html-react-parser'
 
 // URL regex pattern - excludes < and > to handle angle-bracketed URLs like <https://example.com>
 const URL_REGEX = /(https?:\/\/[^\s<>]+[^\s<>.,;:!?)"'\]])/g
@@ -375,7 +376,7 @@ function CopyButton({ text, className = '' }: { text: string; className?: string
 /** Rendered code content (plain or syntax-highlighted) */
 function CodeContent({ code, highlightedHtml }: { code: string; highlightedHtml: string | null }) {
   return highlightedHtml ? (
-    <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
+    <code>{parse(highlightedHtml)}</code>
   ) : (
     <code>{code}</code>
   )

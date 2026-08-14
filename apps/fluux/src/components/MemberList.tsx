@@ -1,5 +1,5 @@
-import { useChatActive, useRoster, type PresenceStatus } from '@fluux/sdk'
-import { useConnectionStore } from '@fluux/sdk/react'
+import { useChatActive, getPresenceFromShow, type PresenceStatus } from '@fluux/sdk'
+import { useConnectionStore, useRoomOccupants } from '@fluux/sdk/react'
 import { Avatar } from './Avatar'
 import { UserInfoPopover } from './conversation/UserInfoPopover'
 
@@ -9,17 +9,26 @@ export function MemberList() {
   // in ChatLayout, so over-subscription here re-renders the right sidebar on every
   // chat store update during sync.
   const { activeConversation } = useChatActive()
-  const { sortedContacts } = useRoster()
+
+  const roomJid = activeConversation?.type === 'groupchat' ? activeConversation.id : ''
+  const occupantsMap = useRoomOccupants(roomJid)
+
   const connectionStatus = useConnectionStore((s) => s.status)
   const forceOffline = connectionStatus !== 'online'
 
   // Only show for group chats
   if (!activeConversation || activeConversation.type !== 'groupchat') return null
 
-  // TODO: For MUC, this should show room participants, not the roster
-  // For now, show roster contacts as a placeholder
-  const online = sortedContacts.filter(c => (forceOffline ? 'offline' : c.presence) !== 'offline')
-  const offline = sortedContacts.filter(c => (forceOffline ? 'offline' : c.presence) === 'offline')
+  const members = Array.from(occupantsMap.values()).map(occupant => ({
+    jid: occupant.occupantId || occupant.jid || occupant.nick,
+    name: occupant.nick,
+    presence: forceOffline ? 'offline' as PresenceStatus : getPresenceFromShow(occupant.show),
+    status: undefined,
+    avatar: occupant.avatar,
+  }))
+
+  const online = members.filter(m => m.presence !== 'offline')
+  const offline = members.filter(m => m.presence === 'offline')
 
   return (
     <aside className="w-60 bg-fluux-sidebar border-l border-fluux-bg overflow-y-auto hidden lg:block">
@@ -31,7 +40,7 @@ export function MemberList() {
               jid: c.jid,
               name: c.name,
               presence: forceOffline ? 'offline' : c.presence,
-              status: c.statusMessage,
+              status: c.status,
               avatar: c.avatar,
             }))}
           />
@@ -44,7 +53,7 @@ export function MemberList() {
               jid: c.jid,
               name: c.name,
               presence: forceOffline ? 'offline' : c.presence,
-              status: c.statusMessage,
+              status: c.status,
               avatar: c.avatar,
             }))}
           />

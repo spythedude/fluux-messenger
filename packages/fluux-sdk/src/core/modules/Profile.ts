@@ -664,9 +664,8 @@ export class Profile extends BaseModule {
       const item = result.getChild('pubsub', NS_PUBSUB)?.getChild('items')?.getChild('item')
       const appearance = item?.getChild('appearance', NS_APPEARANCE)
       if (appearance) {
-        // Read 'mode' (new format) or 'theme' (legacy format) for backwards compatibility
-        // TODO: Remove 'theme' fallback before 1.0 release
-        const mode = appearance.getChildText('mode') || appearance.getChildText('theme')
+        // Read 'mode' from appearance node
+        const mode = appearance.getChildText('mode')
         if (mode) {
           const result: { mode: string; themeId?: string; fontSize?: number; accentPreset?: string } = { mode }
           const themeId = appearance.getChildText('themeId')

@@ -310,9 +310,13 @@ export async function indexMessage(message: Message | RoomMessage): Promise<void
   if (message.type === 'groupchat') doc.nick = message.nick
   await docsStore.put(doc)
 
+  // Fetch all existing entries concurrently
+  const entries = await Promise.all(tokens.map((token) => tokensStore.get(token)))
+
   // Update posting lists for each token
-  for (const token of tokens) {
-    const entry = await tokensStore.get(token)
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]
+    const entry = entries[i]
     if (entry) {
       if (!entry.postings.includes(indexId)) {
         entry.postings.push(indexId)
@@ -427,8 +431,11 @@ export async function removeMessage(message: Message | RoomMessage): Promise<voi
   }
 
   // Remove from all posting lists
-  for (const token of doc.tokens) {
-    const entry = await tokensStore.get(token)
+  const entries = await Promise.all(doc.tokens.map((token) => tokensStore.get(token)))
+
+  for (let i = 0; i < doc.tokens.length; i++) {
+    const token = doc.tokens[i]
+    const entry = entries[i]
     if (entry) {
       entry.postings = entry.postings.filter((id) => id !== indexId)
       if (entry.postings.length === 0) {

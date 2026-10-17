@@ -427,17 +427,19 @@ export async function removeMessage(message: Message | RoomMessage): Promise<voi
   }
 
   // Remove from all posting lists
-  for (const token of doc.tokens) {
-    const entry = await tokensStore.get(token)
-    if (entry) {
-      entry.postings = entry.postings.filter((id) => id !== indexId)
-      if (entry.postings.length === 0) {
-        await tokensStore.delete(token)
-      } else {
-        await tokensStore.put(entry)
+  await Promise.all(
+    doc.tokens.map(async (token) => {
+      const entry = await tokensStore.get(token)
+      if (entry) {
+        entry.postings = entry.postings.filter((id) => id !== indexId)
+        if (entry.postings.length === 0) {
+          await tokensStore.delete(token)
+        } else {
+          await tokensStore.put(entry)
+        }
       }
-    }
-  }
+    })
+  )
 
   // Remove the document
   await docsStore.delete(indexId)

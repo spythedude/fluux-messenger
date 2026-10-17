@@ -500,8 +500,8 @@ export async function search(
   // Gather posting lists for exact terms
   const postingLists: Set<string>[] = []
 
-  for (const term of exactTokens) {
-    const entry = await tokensStore.get(term)
+  const entries = await Promise.all(exactTokens.map((term) => tokensStore.get(term)))
+  for (const entry of entries) {
     if (!entry || entry.postings.length === 0) {
       // A required term has no matches — empty result
       return []

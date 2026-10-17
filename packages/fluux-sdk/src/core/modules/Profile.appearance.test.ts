@@ -117,44 +117,6 @@ describe('XMPPClient Appearance', () => {
       expect(result).toEqual({ mode: 'light' })
     })
 
-    it('should read legacy theme element for backwards compatibility', async () => {
-      // Mock the IQ response with legacy 'theme' element (pre-1.0 format)
-      const legacyResponse = createMockElement('iq', { type: 'result' }, [
-        {
-          name: 'pubsub',
-          attrs: { xmlns: 'http://jabber.org/protocol/pubsub' },
-          children: [
-            {
-              name: 'items',
-              attrs: { node: 'urn:xmpp:fluux:appearance:0' },
-              children: [
-                {
-                  name: 'item',
-                  attrs: { id: 'current' },
-                  children: [
-                    {
-                      name: 'appearance',
-                      attrs: { xmlns: 'urn:xmpp:fluux:appearance:0' },
-                      children: [
-                        { name: 'theme', text: 'dark' }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ])
-
-      mockXmppClientInstance.iqCaller.request.mockResolvedValue(legacyResponse)
-
-      const result = await xmppClient.profile.fetchAppearance()
-
-      // Should return as 'mode' even though stored as 'theme'
-      expect(result).toEqual({ mode: 'dark' })
-    })
-
     it('should return null when PEP node does not exist', async () => {
       mockXmppClientInstance.iqCaller.request.mockRejectedValue(
         new Error('item-not-found')

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { generateUUID, generateStableMessageId } from './uuid'
 
 describe('uuid utilities', () => {
@@ -14,6 +14,27 @@ describe('uuid utilities', () => {
         uuids.add(generateUUID())
       }
       expect(uuids.size).toBe(100)
+    })
+
+    it('should throw an error when Web Crypto API is not available', () => {
+      // Save original crypto
+      const originalCrypto = globalThis.crypto
+
+      // Mock missing crypto
+      Object.defineProperty(globalThis, 'crypto', {
+        value: undefined,
+        writable: true,
+        configurable: true
+      })
+
+      expect(() => generateUUID()).toThrowError('Web Crypto API is not available in this environment')
+
+      // Restore original crypto
+      Object.defineProperty(globalThis, 'crypto', {
+        value: originalCrypto,
+        writable: true,
+        configurable: true
+      })
     })
   })
 

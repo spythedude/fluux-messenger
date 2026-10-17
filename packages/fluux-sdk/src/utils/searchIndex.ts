@@ -400,9 +400,9 @@ async function indexBatch(messages: (Message | RoomMessage)[]): Promise<void> {
   }
 
   // Write all modified token entries
-  for (const entry of tokenCache.values()) {
-    await tokensStore.put(entry)
-  }
+  await Promise.all(
+    Array.from(tokenCache.values()).map((entry) => tokensStore.put(entry))
+  )
 
   await tx.done
 }
